@@ -94,3 +94,11 @@ data. Keep a backup of your network settings (e.g. via a NAND backup tool)
 and use it at your own risk. It only ever touches the DNS fields of slots
 that already have a connection configured — SSID, password, IP mode, and
 proxy settings are left untouched.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
