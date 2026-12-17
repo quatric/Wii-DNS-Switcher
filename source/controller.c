@@ -8,7 +8,8 @@
 
 #include "controller.h"
 
-void Controller_Init(void) {
+void Controller_Init(void)
+{
     // The pointer and mouse drive the on-screen keyboard (libwiiosk).
     INPUT_Init();
 
@@ -23,11 +24,13 @@ void Controller_Init(void) {
     INPUT_KeyboardMapSet(0x2D, WPAD_BUTTON_MINUS); // -
 }
 
-void Controller_Shutdown(void) {
+void Controller_Shutdown(void)
+{
     INPUT_Shutdown();
 }
 
-u32 Controller_Scan(u8 downOrHeld) {
+u32 Controller_Scan(u8 downOrHeld)
+{
     INPUT_Update();
     return downOrHeld == CONTROLLER_BUTTONS_DOWN ? INPUT_ButtonsDown() : INPUT_ButtonsHeld();
 }

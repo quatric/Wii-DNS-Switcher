@@ -23,21 +23,25 @@ static void *gp_fifo;
 
 // GX_DrawDone() sleeps until the finish interrupt, which can be missed on
 // hardware and hangs forever. Poll the draw-sync token instead, with a timeout.
-static void GpuWait(void) {
+static void GpuWait(void)
+{
     static u16 token;
     if (++token == 0) token = 1;
     GX_SetDrawSync(token);
     GX_Flush();
     u64 t0 = gettime();
-    while (GX_GetDrawSync() != token && diff_msec(t0, gettime()) <= 200) {}
+    while (GX_GetDrawSync() != token && diff_msec(t0, gettime()) <= 200) {
+    }
 }
 
-void OnScreenKeyboard_SetVideo(GXRModeObj *rmode, void *xfb) {
+void OnScreenKeyboard_SetVideo(GXRModeObj *rmode, void *xfb)
+{
     vmode = rmode;
     vxfb = xfb;
 }
 
-static void SetupVideo(GXRModeObj *rmode) {
+static void SetupVideo(GXRModeObj *rmode)
+{
     GX_SetViewport(0, 0, rmode->fbWidth, rmode->efbHeight, 0, 1);
     f32 yscale = GX_GetYScaleFactor(rmode->efbHeight, rmode->xfbHeight);
     u32 xfbHeight = GX_SetDispCopyYScale(yscale);
@@ -48,10 +52,11 @@ static void SetupVideo(GXRModeObj *rmode) {
     GX_SetFieldMode(rmode->field_rendering, (rmode->viHeight == 2 * rmode->xfbHeight) ? GX_ENABLE : GX_DISABLE);
     GX_SetPixelFmt(rmode->aa ? GX_PF_RGB565_Z16 : GX_PF_RGB8_Z24, GX_ZC_LINEAR);
     GX_SetDispCopyGamma(GX_GM_1_0);
-    GX_SetCopyClear((GXColor){ 0x20, 0x24, 0x2C, 0xFF }, GX_MAX_Z24);
+    GX_SetCopyClear((GXColor){0x20, 0x24, 0x2C, 0xFF}, GX_MAX_Z24);
 }
 
-bool OnScreenKeyboard(const char *prompt, char *output, size_t capacity) {
+bool OnScreenKeyboard(const char *prompt, char *output, size_t capacity)
+{
     output[0] = '\0';
     if (!vmode || !vxfb || capacity < 2) return false;
 
@@ -65,7 +70,7 @@ bool OnScreenKeyboard(const char *prompt, char *output, size_t capacity) {
     }
     memcpy(saved, vxfb, fbSize);
     DCInvalidateRange(spare, fbSize);
-    void *fbs[2] = { vxfb, MEM_K0_TO_K1(spare) };
+    void *fbs[2] = {vxfb, MEM_K0_TO_K1(spare)};
 
     osk_config cfg;
     OSK_DefaultConfig(&cfg);
