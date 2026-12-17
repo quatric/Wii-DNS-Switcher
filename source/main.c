@@ -14,14 +14,14 @@
 #include "netconfig.h"
 #include "onscreen_keyboard.h"
 
-#define PROFILE_DIR  "sd:/wii/dns-switcher"
-#define PROFILE_PATH "sd:/wii/dns-switcher/profiles.txt"
-#define SETTINGS_PATH "sd:/wii/dns-switcher/settings.txt"
-#define BACKUP_PATH   "sd:/wii/dns-switcher/config.dat.bak"
-#define ORIGINAL_PATH "sd:/wii/dns-switcher/config.dat.orig"
-#define MAX_PROFILES 12
+#define PROFILE_DIR           "sd:/wii/dns-switcher"
+#define PROFILE_PATH          "sd:/wii/dns-switcher/profiles.txt"
+#define SETTINGS_PATH         "sd:/wii/dns-switcher/settings.txt"
+#define BACKUP_PATH           "sd:/wii/dns-switcher/config.dat.bak"
+#define ORIGINAL_PATH         "sd:/wii/dns-switcher/config.dat.orig"
+#define MAX_PROFILES          12
 #define DEFAULT_SECONDARY_DNS "1.1.1.1"
-#define ERR_BACKUP_FAILED -1000 /* not an ISFS code: SD backup could not be written */
+#define ERR_BACKUP_FAILED     -1000 /* not an ISFS code: SD backup could not be written */
 
 static void *xfb = NULL;
 static GXRModeObj *rmode = NULL;
@@ -35,18 +35,16 @@ typedef struct {
 static DnsProfile profiles[MAX_PROFILES];
 static int profileCount = 0;
 
-static const char *TargetName(int target) {
-    static const char *names[] = {
-        "All configured connection slots",
-        "Connection slot 1",
-        "Connection slot 2",
-        "Connection slot 3"
-    };
+static const char *TargetName(int target)
+{
+    static const char *names[] = {"All configured connection slots", "Connection slot 1", "Connection slot 2",
+                                  "Connection slot 3"};
     if (target < 0 || target > 3) target = 0;
     return names[target];
 }
 
-static int LoadTarget(void) {
+static int LoadTarget(void)
+{
     FILE *f = fopen(SETTINGS_PATH, "r");
     if (!f) return 0;
     int target = 0;
@@ -55,7 +53,8 @@ static int LoadTarget(void) {
     return ok ? target : 0;
 }
 
-static void SaveTarget(int target) {
+static void SaveTarget(int target)
+{
     mkdir("sd:/wii", 0777);
     mkdir(PROFILE_DIR, 0777);
     FILE *f = fopen(SETTINGS_PATH, "w");
@@ -64,11 +63,11 @@ static void SaveTarget(int target) {
     fclose(f);
 }
 
-static bool ParseIpv4(const char *text, u8 out[4]) {
+static bool ParseIpv4(const char *text, u8 out[4])
+{
     unsigned v[4];
     char tail;
-    if (sscanf(text, "%u.%u.%u.%u%c", &v[0], &v[1], &v[2], &v[3], &tail) != 4)
-        return false;
+    if (sscanf(text, "%u.%u.%u.%u%c", &v[0], &v[1], &v[2], &v[3], &tail) != 4) return false;
     for (int i = 0; i < 4; ++i) {
         if (v[i] > 255) return false;
         out[i] = (u8)v[i];
@@ -76,12 +75,14 @@ static bool ParseIpv4(const char *text, u8 out[4]) {
     return true;
 }
 
-static void SanitizeName(char *name) {
+static void SanitizeName(char *name)
+{
     for (; *name; ++name)
         if (*name == '\t' || *name == '\r' || *name == '\n') *name = ' ';
 }
 
-static void LoadProfiles(void) {
+static void LoadProfiles(void)
+{
     profileCount = 0;
     FILE *f = fopen(PROFILE_PATH, "r");
     if (!f) return;
@@ -101,15 +102,15 @@ static void LoadProfiles(void) {
             snprintf(p->dns, sizeof(p->dns), "%.15s", tab);
             p->dns2[0] = '\0';
             // An unparsable secondary is dropped, i.e. the default is used.
-            if (tab2 && ParseIpv4(tab2, parsed))
-                snprintf(p->dns2, sizeof(p->dns2), "%.15s", tab2);
+            if (tab2 && ParseIpv4(tab2, parsed)) snprintf(p->dns2, sizeof(p->dns2), "%.15s", tab2);
             profileCount++;
         }
     }
     fclose(f);
 }
 
-static bool SaveProfiles(void) {
+static bool SaveProfiles(void)
+{
     mkdir("sd:/wii", 0777);
     mkdir(PROFILE_DIR, 0777);
     FILE *f = fopen(PROFILE_PATH, "w");
@@ -124,7 +125,8 @@ static bool SaveProfiles(void) {
 }
 
 // Detection logic from larsenv/GlowWii.
-static bool IsDolphin(void) {
+static bool IsDolphin(void)
+{
     s32 fd = IOS_Open("/dev/dolphin", IPC_OPEN_NONE);
     if (fd < 0) return false;
     IOS_Close(fd);
@@ -132,22 +134,26 @@ static bool IsDolphin(void) {
 }
 
 // vWii (Wii U): the vWii NandLoader title (0x200) is installed. From priiloader.
-static bool IsVWii(void) {
+static bool IsVWii(void)
+{
     u32 count = 0;
     if (ES_GetTitleContentsCount(0x0000000100000200ll, &count) < 0) return false;
     return count > 0;
 }
 
-static void PresentFrame(void) {
+static void PresentFrame(void)
+{
     VIDEO_WaitVSync();
 }
 
-static void ClearConsole(void) {
+static void ClearConsole(void)
+{
     printf("\x1b[2J");
     printf("\x1b[1;1H");
 }
 
-static bool AddProfile(void) {
+static bool AddProfile(void)
+{
     if (profileCount >= MAX_PROFILES) return false;
     char name[33] = {0};
     char dns[16] = {0};
@@ -191,7 +197,8 @@ static bool AddProfile(void) {
 }
 
 // Returns the chosen profile index, or -1 to exit without applying.
-static int ChooseProfile(int *target) {
+static int ChooseProfile(int *target)
+{
     int selected = 0;
     bool redraw = true;
 
@@ -200,10 +207,10 @@ static int ChooseProfile(int *target) {
         if (redraw) {
             ClearConsole();
             printf("Wii DNS Switcher\n\nSaved DNS profiles:\n\n");
-            for (int i = 0; i < profileCount; ++i)
-            {
+            for (int i = 0; i < profileCount; ++i) {
                 if (profiles[i].dns2[0])
-                    printf("%c %s  [%s, %s]\n", i == selected ? '>' : ' ', profiles[i].name, profiles[i].dns, profiles[i].dns2);
+                    printf("%c %s  [%s, %s]\n", i == selected ? '>' : ' ', profiles[i].name, profiles[i].dns,
+                           profiles[i].dns2);
                 else
                     printf("%c %s  [%s]\n", i == selected ? '>' : ' ', profiles[i].name, profiles[i].dns);
             }
@@ -216,8 +223,14 @@ static int ChooseProfile(int *target) {
 
         u32 down = Controller_Scan(CONTROLLER_BUTTONS_DOWN);
 
-        if ((down & WPAD_BUTTON_UP) && selected > 0) { selected--; redraw = true; }
-        if ((down & WPAD_BUTTON_DOWN) && selected < addIndex) { selected++; redraw = true; }
+        if ((down & WPAD_BUTTON_UP) && selected > 0) {
+            selected--;
+            redraw = true;
+        }
+        if ((down & WPAD_BUTTON_DOWN) && selected < addIndex) {
+            selected++;
+            redraw = true;
+        }
         if (down & WPAD_BUTTON_A) {
             if (selected < profileCount) return selected;
             if (AddProfile()) selected = profileCount - 1;
@@ -242,7 +255,8 @@ static int ChooseProfile(int *target) {
     }
 }
 
-static s32 ApplyProfile(const DnsProfile *profile, int target, int *changed) {
+static s32 ApplyProfile(const DnsProfile *profile, int target, int *changed)
+{
     u8 primary[4];
     if (!ParseIpv4(profile->dns, primary)) return ISFS_EINVAL;
     // Secondary is the profile's own, or 1.1.1.1 (matching the 3DS switcher).
@@ -273,8 +287,10 @@ static s32 ApplyProfile(const DnsProfile *profile, int target, int *changed) {
     mkdir("sd:/wii", 0777);
     mkdir(PROFILE_DIR, 0777);
     FILE *orig = fopen(ORIGINAL_PATH, "rb");
-    if (orig) fclose(orig);
-    else if (NetConfigBackup(&before, ORIGINAL_PATH) != 0) return ERR_BACKUP_FAILED;
+    if (orig)
+        fclose(orig);
+    else if (NetConfigBackup(&before, ORIGINAL_PATH) != 0)
+        return ERR_BACKUP_FAILED;
     if (NetConfigBackup(&before, BACKUP_PATH) != 0) return ERR_BACKUP_FAILED;
 
     rc = NetConfigSave(&config);
@@ -282,11 +298,13 @@ static s32 ApplyProfile(const DnsProfile *profile, int target, int *changed) {
     return NetConfigVerify(&config);
 }
 
-static u32 UpdateButtons(void) {
+static u32 UpdateButtons(void)
+{
     return Controller_Scan(CONTROLLER_BUTTONS_DOWN);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
     VIDEO_Init();
     Controller_Init();
 
@@ -356,7 +374,8 @@ int main(int argc, char **argv) {
 
         printf("DNS write failed: %d\n", (int)rc);
         if (rc == ERR_BACKUP_FAILED)
-            printf("\nCould not back up config.dat to the SD card, so nothing was\nchanged. Check the card is inserted and not write-locked.\n");
+            printf(
+                "\nCould not back up config.dat to the SD card, so nothing was\nchanged. Check the card is inserted and not write-locked.\n");
         else if (rc == ISFS_EINVAL)
             printf("\nNo configured connection slot matched, or the write did not verify.\n");
         printf("\nPress A to return.\n");
