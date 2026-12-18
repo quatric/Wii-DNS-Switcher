@@ -303,6 +303,9 @@ static u32 UpdateButtons(void)
     return Controller_Scan(CONTROLLER_BUTTONS_DOWN);
 }
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://a2f13f0b658305a930d2cfbc3b05c764@o107347.ingest.us.sentry.io/4512624664510464"
+
 int main(int argc, char **argv)
 {
     VIDEO_Init();
@@ -343,6 +346,9 @@ int main(int argc, char **argv)
     /* One update check at boot: B skips it, failures are silent. */
     printf("\x1b[2;0H");
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+    /* after a crash, ask whether to send the report; nothing is sent unless A is pressed */
+    WIIUPDATE_CrashInit("Wii-DNS-Switcher", APP_VERSION, CRASH_DSN, NULL);
+    WIIUPDATE_CrashConsole(UpdateButtons);
     if (WIIUPDATE_CheckConsole("quatric", "Wii-DNS-Switcher", APP_VERSION, UpdateButtons) == WIIUPDATE_UPDATED)
         goto done;
 
